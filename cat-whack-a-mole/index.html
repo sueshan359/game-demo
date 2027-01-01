@@ -1,0 +1,902 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>喵喵敲敲乐 · 猫咪版打地鼠</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        -webkit-tap-highlight-color: transparent;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #fff5e9;
+        font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB',
+          'Microsoft YaHei', sans-serif;
+        color: #4a3525;
+        touch-action: manipulation;
+      }
+
+      .app {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        max-width: 520px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        padding: calc(env(safe-area-inset-top, 16px) + 18px) 16px
+          calc(env(safe-area-inset-bottom, 16px) + 28px);
+        background: linear-gradient(180deg, #ffe8cc 0%, #fff4e6 38%, #dff4d6 38%, #b9e6a8 100%);
+        overflow: hidden;
+      }
+
+      /* 装饰云朵 */
+      .cloud {
+        position: absolute;
+        background: rgba(255, 255, 255, 0.72);
+        border-radius: 999px;
+        pointer-events: none;
+        z-index: 0;
+      }
+      .cloud::before,
+      .cloud::after {
+        content: '';
+        position: absolute;
+        background: rgba(255, 255, 255, 0.72);
+        border-radius: 50%;
+      }
+      .cloud-1 {
+        top: 8%;
+        left: 6%;
+        width: 72px;
+        height: 24px;
+      }
+      .cloud-1::before {
+        width: 30px;
+        height: 30px;
+        top: -14px;
+        left: 10px;
+      }
+      .cloud-1::after {
+        width: 24px;
+        height: 24px;
+        top: -10px;
+        left: 34px;
+      }
+      .cloud-2 {
+        top: 14%;
+        right: 8%;
+        width: 56px;
+        height: 18px;
+      }
+      .cloud-2::before {
+        width: 22px;
+        height: 22px;
+        top: -10px;
+        left: 8px;
+      }
+      .cloud-2::after {
+        width: 18px;
+        height: 18px;
+        top: -8px;
+        left: 26px;
+      }
+
+      /* 顶部 HUD */
+      .header {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .title-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .game-title {
+        font-size: 22px;
+        font-weight: 900;
+        color: #5c3a21;
+        letter-spacing: 0.5px;
+        text-shadow: 0 2px 0 rgba(255, 255, 255, 0.85);
+      }
+
+      .sound-btn {
+        border: none;
+        background: rgba(255, 255, 255, 0.82);
+        color: #5c3a21;
+        font-size: 18px;
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        box-shadow: 0 3px 0 rgba(92, 58, 33, 0.14);
+        cursor: pointer;
+      }
+      .sound-btn:active {
+        transform: translateY(2px);
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+
+      .stat-card {
+        background: rgba(255, 255, 255, 0.88);
+        border: 2px solid #f3d5b5;
+        border-radius: 16px;
+        padding: 8px 6px;
+        text-align: center;
+        box-shadow: 0 4px 0 rgba(168, 120, 72, 0.15);
+      }
+
+      .stat-label {
+        font-size: 11px;
+        color: #8c6a4a;
+        font-weight: 600;
+      }
+
+      .stat-value {
+        font-size: 20px;
+        font-weight: 900;
+        color: #4a3525;
+        line-height: 1.2;
+      }
+
+      .stat-value.timer-low {
+        color: #e63946;
+        animation: pulse 0.5s infinite alternate;
+      }
+
+      @keyframes pulse {
+        from {
+          transform: scale(1);
+        }
+        to {
+          transform: scale(1.12);
+        }
+      }
+
+      /* 3x3 纸箱猫窝网格 */
+      .board-wrap {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .board {
+        position: relative;
+        width: 100%;
+        max-width: 390px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px 12px;
+        padding: 18px 12px;
+        background: rgba(255, 255, 255, 0.32);
+        border-radius: 28px;
+        border: 3px solid rgba(255, 255, 255, 0.65);
+        box-shadow: inset 0 4px 12px rgba(74, 124, 58, 0.12);
+      }
+
+      .hole {
+        position: relative;
+        aspect-ratio: 1 / 1.05;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        overflow: hidden;
+        border-radius: 22px;
+        cursor: pointer;
+      }
+
+      /* 后层纸箱内壁 */
+      .hole-back {
+        position: absolute;
+        bottom: 6%;
+        width: 90%;
+        height: 46%;
+        background: radial-gradient(ellipse at center, #5c3d28 0%, #3d2618 75%);
+        border-radius: 50%;
+        box-shadow: inset 0 8px 12px rgba(0, 0, 0, 0.45);
+        z-index: 1;
+      }
+
+      /* 猫咪容器 */
+      .cat-slot {
+        position: absolute;
+        bottom: 14%;
+        width: 82%;
+        height: 82%;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        transform: translateY(108%);
+        transition: transform 0.16s cubic-bezier(0.22, 1.35, 0.5, 1);
+        z-index: 2;
+        pointer-events: none;
+      }
+
+      .hole.active .cat-slot {
+        transform: translateY(0%);
+      }
+
+      .hole.hit .cat-slot {
+        transform: translateY(22%) scale(1.12, 0.72);
+        transition: transform 0.09s ease-out;
+      }
+
+      .cat-emoji-svg {
+        width: 100%;
+        height: 100%;
+        filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.18));
+      }
+
+      /* 前沿草地/纸箱边 */
+      .hole-front {
+        position: absolute;
+        bottom: 0;
+        width: 100%;
+        height: 30%;
+        background: linear-gradient(180deg, #f4a261 0%, #d9823c 100%);
+        border-top: 4px solid #ffcb9a;
+        border-radius: 12px 12px 20px 20px;
+        box-shadow: 0 5px 0 #a35a24;
+        z-index: 3;
+        pointer-events: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .hole-front::after {
+        content: '';
+        width: 44%;
+        height: 6px;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.28);
+      }
+
+      /* 底部图例 */
+      .legend {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        display: flex;
+        justify-content: space-around;
+        background: rgba(255, 255, 255, 0.78);
+        border: 2px solid rgba(255, 255, 255, 0.9);
+        border-radius: 18px;
+        padding: 8px 6px;
+        font-size: 12px;
+        font-weight: 700;
+        color: #5c3a21;
+      }
+
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+      }
+
+      /* 飘分与波纹 */
+      .float-score {
+        position: fixed;
+        pointer-events: none;
+        font-size: 22px;
+        font-weight: 900;
+        z-index: 50;
+        text-shadow: 0 2px 0 #fff, 0 -2px 0 #fff, 2px 0 0 #fff, -2px 0 0 #fff;
+        animation: floatUp 0.65s ease-out forwards;
+      }
+
+      @keyframes floatUp {
+        0% {
+          opacity: 1;
+          transform: translate(-50%, -10%) scale(0.8);
+        }
+        25% {
+          transform: translate(-50%, -55%) scale(1.22);
+        }
+        100% {
+          opacity: 0;
+          transform: translate(-50%, -125%) scale(0.95);
+        }
+      }
+
+      .ripple {
+        position: fixed;
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        border: 4px solid rgba(255, 196, 86, 0.95);
+        pointer-events: none;
+        z-index: 45;
+        animation: rippleOut 0.35s ease-out forwards;
+      }
+
+      @keyframes rippleOut {
+        from {
+          opacity: 0.95;
+          transform: translate(-50%, -50%) scale(0.4);
+        }
+        to {
+          opacity: 0;
+          transform: translate(-50%, -50%) scale(1.6);
+        }
+      }
+
+      .shake {
+        animation: boardShake 0.24s ease-in-out;
+      }
+
+      @keyframes boardShake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        25% {
+          transform: translateX(-8px);
+        }
+        75% {
+          transform: translateX(8px);
+        }
+      }
+
+      /* 开始与结算浮层 */
+      .overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(52, 34, 20, 0.42);
+        backdrop-filter: blur(4px);
+      }
+
+      .overlay.hidden {
+        display: none;
+      }
+
+      .modal {
+        width: 100%;
+        max-width: 340px;
+        background: #fffaf3;
+        border: 4px solid #f4c095;
+        border-radius: 28px;
+        padding: 26px 22px;
+        text-align: center;
+        box-shadow: 0 16px 38px rgba(74, 42, 16, 0.28);
+      }
+
+      .modal-icon {
+        font-size: 54px;
+        line-height: 1;
+        margin-bottom: 8px;
+      }
+
+      .modal h2 {
+        font-size: 24px;
+        font-weight: 900;
+        color: #5c3a21;
+        margin-bottom: 8px;
+      }
+
+      .modal p {
+        font-size: 14px;
+        color: #7a5c42;
+        line-height: 1.5;
+        margin-bottom: 18px;
+      }
+
+      .result-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+
+      .result-box {
+        background: #ffefe0;
+        border-radius: 14px;
+        padding: 10px 4px;
+      }
+
+      .result-box small {
+        display: block;
+        font-size: 11px;
+        color: #8c6a4a;
+      }
+
+      .result-box strong {
+        font-size: 20px;
+        color: #d95d39;
+        font-weight: 900;
+      }
+
+      .rank-badge {
+        display: inline-block;
+        background: linear-gradient(135deg, #ff9f1c, #ff6b6b);
+        color: #fff;
+        font-size: 13px;
+        font-weight: 800;
+        padding: 5px 14px;
+        border-radius: 999px;
+        margin-bottom: 16px;
+      }
+
+      .primary-btn {
+        width: 100%;
+        border: none;
+        border-radius: 999px;
+        padding: 14px 20px;
+        font-size: 18px;
+        font-weight: 900;
+        color: #fff;
+        background: linear-gradient(135deg, #ff7b54, #ff4f79);
+        box-shadow: 0 6px 0 #c93b5c;
+        cursor: pointer;
+        transition: transform 0.08s ease;
+      }
+
+      .primary-btn:active {
+        transform: translateY(4px);
+        box-shadow: 0 2px 0 #c93b5c;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <div class="cloud cloud-1"></div>
+      <div class="cloud cloud-2"></div>
+
+      <header class="header">
+        <div class="title-row">
+          <div class="game-title">🐾 喵喵敲敲乐</div>
+          <button id="soundBtn" class="sound-btn" aria-label="开关音效">🔊</button>
+        </div>
+        <div class="stats">
+          <div class="stat-card">
+            <div class="stat-label">得分</div>
+            <div id="scoreEl" class="stat-value">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">连击</div>
+            <div id="comboEl" class="stat-value">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">倒计时</div>
+            <div id="timerEl" class="stat-value">30</div>
+          </div>
+        </div>
+      </header>
+
+      <section class="board-wrap">
+        <div id="board" class="board"></div>
+      </section>
+
+      <footer class="legend">
+        <span>🐱 橘猫 +10</span>
+        <span>😺 三花 +15</span>
+        <span>👑 金猫 +30</span>
+        <span>💣 炸弹 -15</span>
+      </footer>
+
+      <!-- 开始浮层 -->
+      <div id="startOverlay" class="overlay">
+        <div class="modal">
+          <div class="modal-icon">🐱</div>
+          <h2>喵喵敲敲乐</h2>
+          <p>
+            纸箱里不断冒出小猫咪！<br />
+            30 秒内快准狠撸到更多猫咪，<br />
+            <strong>小心别点到炸弹哦！</strong>
+          </p>
+          <button id="startBtn" class="primary-btn">开始撸猫</button>
+        </div>
+      </div>
+
+      <!-- 结算浮层 -->
+      <div id="endOverlay" class="overlay hidden">
+        <div class="modal">
+          <div class="modal-icon">🏆</div>
+          <h2>时间到！</h2>
+          <div id="rankBadge" class="rank-badge">撸猫达人</div>
+          <div class="result-grid">
+            <div class="result-box">
+              <small>最终得分</small>
+              <strong id="finalScore">0</strong>
+            </div>
+            <div class="result-box">
+              <small>最高连击</small>
+              <strong id="finalCombo">0</strong>
+            </div>
+            <div class="result-box">
+              <small>撸到猫咪</small>
+              <strong id="finalCats">0</strong>
+            </div>
+          </div>
+          <button id="retryBtn" class="primary-btn">再来一局</button>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      const ROUND_SECONDS = 30;
+      const HOLE_COUNT = 9;
+
+      const TYPES = {
+        orange: {
+          name: '橘猫',
+          points: 10,
+          color: '#ff9248',
+          svg: `<svg class="cat-emoji-svg" viewBox="0 0 120 120">
+            <path d="M22 46 L34 14 L54 34 Z" fill="#ff9f43" stroke="#5c3a21" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M98 46 L86 14 L66 34 Z" fill="#ff9f43" stroke="#5c3a21" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M29 41 L36 22 L47 33 Z" fill="#ffd6e0"/>
+            <path d="M91 41 L84 22 L73 33 Z" fill="#ffd6e0"/>
+            <ellipse cx="60" cy="68" rx="42" ry="38" fill="#ffab5e" stroke="#5c3a21" stroke-width="4"/>
+            <path d="M50 32 L60 44 L70 32" fill="none" stroke="#d96b1f" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="43" cy="64" r="6" fill="#3a2618"/>
+            <circle cx="77" cy="64" r="6" fill="#3a2618"/>
+            <circle cx="41" cy="62" r="2" fill="#fff"/>
+            <circle cx="75" cy="62" r="2" fill="#fff"/>
+            <ellipse cx="32" cy="74" rx="7" ry="4" fill="#ff8fa3" opacity="0.7"/>
+            <ellipse cx="88" cy="74" rx="7" ry="4" fill="#ff8fa3" opacity="0.7"/>
+            <path d="M55 72 L65 72 L60 78 Z" fill="#ff6b81"/>
+            <path d="M60 78 Q54 85 48 80 M60 78 Q66 85 72 80" fill="none" stroke="#5c3a21" stroke-width="3" stroke-linecap="round"/>
+            <path d="M18 68 L30 70 M18 76 L30 75 M102 68 L90 70 M102 76 L90 75" stroke="#5c3a21" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>`,
+        },
+        calico: {
+          name: '三花猫',
+          points: 15,
+          color: '#ff6b6b',
+          svg: `<svg class="cat-emoji-svg" viewBox="0 0 120 120">
+            <path d="M22 46 L34 14 L54 34 Z" fill="#3d312a" stroke="#3d312a" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M98 46 L86 14 L66 34 Z" fill="#f79256" stroke="#5c3a21" stroke-width="4" stroke-linejoin="round"/>
+            <ellipse cx="60" cy="68" rx="42" ry="38" fill="#fffdf9" stroke="#5c3a21" stroke-width="4"/>
+            <path d="M22 56 Q34 32 56 36 Q48 56 30 62 Z" fill="#3d312a"/>
+            <path d="M72 34 Q96 40 99 64 Q80 60 72 34 Z" fill="#f79256"/>
+            <circle cx="43" cy="66" r="6" fill="#3a2618"/>
+            <circle cx="77" cy="66" r="6" fill="#3a2618"/>
+            <circle cx="41" cy="64" r="2" fill="#fff"/>
+            <circle cx="75" cy="64" r="2" fill="#fff"/>
+            <ellipse cx="32" cy="76" rx="7" ry="4" fill="#ff99ac" opacity="0.75"/>
+            <ellipse cx="88" cy="76" rx="7" ry="4" fill="#ff99ac" opacity="0.75"/>
+            <path d="M55 73 L65 73 L60 79 Z" fill="#ff6b81"/>
+            <path d="M60 79 Q54 86 48 81 M60 79 Q66 86 72 81" fill="none" stroke="#5c3a21" stroke-width="3" stroke-linecap="round"/>
+          </svg>`,
+        },
+        gold: {
+          name: '金猫',
+          points: 30,
+          color: '#f59f00',
+          svg: `<svg class="cat-emoji-svg" viewBox="0 0 120 120">
+            <path d="M40 24 L48 6 L60 18 L72 6 L80 24 Z" fill="#ffd43b" stroke="#8a5a00" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M22 48 L34 18 L54 36 Z" fill="#ffd43b" stroke="#8a5a00" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M98 48 L86 18 L66 36 Z" fill="#ffd43b" stroke="#8a5a00" stroke-width="4" stroke-linejoin="round"/>
+            <ellipse cx="60" cy="70" rx="42" ry="36" fill="#ffe066" stroke="#8a5a00" stroke-width="4"/>
+            <path d="M36 65 Q43 56 50 65" fill="none" stroke="#5c3a21" stroke-width="4" stroke-linecap="round"/>
+            <path d="M70 65 Q77 56 84 65" fill="none" stroke="#5c3a21" stroke-width="4" stroke-linecap="round"/>
+            <ellipse cx="30" cy="76" rx="7" ry="4" fill="#ff6b6b" opacity="0.6"/>
+            <ellipse cx="90" cy="76" rx="7" ry="4" fill="#ff6b6b" opacity="0.6"/>
+            <path d="M55 74 L65 74 L60 80 Z" fill="#e8590c"/>
+            <path d="M60 80 Q54 88 46 82 M60 80 Q66 88 74 82" fill="none" stroke="#5c3a21" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="24" cy="30" r="4" fill="#fff"/>
+            <circle cx="98" cy="34" r="3" fill="#fff"/>
+          </svg>`,
+        },
+        bomb: {
+          name: '炸弹',
+          points: -15,
+          color: '#e63946',
+          svg: `<svg class="cat-emoji-svg" viewBox="0 0 120 120">
+            <path d="M60 32 Q64 16 78 14" fill="none" stroke="#5c3a21" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="82" cy="14" r="9" fill="#ff9f1c"/>
+            <circle cx="82" cy="14" r="4" fill="#fff3b0"/>
+            <circle cx="60" cy="68" r="36" fill="#2b2d42" stroke="#141625" stroke-width="4"/>
+            <ellipse cx="46" cy="54" rx="10" ry="6" transform="rotate(-30 46 54)" fill="#5c6380" opacity="0.6"/>
+            <path d="M44 64 L52 72 M52 64 L44 72 M68 64 L76 72 M76 64 L68 72" stroke="#ff5c6c" stroke-width="4" stroke-linecap="round"/>
+            <path d="M48 84 Q60 76 72 84" fill="none" stroke="#ff5c6c" stroke-width="3.5" stroke-linecap="round"/>
+          </svg>`,
+        },
+      };
+
+      const boardEl = document.getElementById('board');
+      const scoreEl = document.getElementById('scoreEl');
+      const comboEl = document.getElementById('comboEl');
+      const timerEl = document.getElementById('timerEl');
+      const soundBtn = document.getElementById('soundBtn');
+      const startOverlay = document.getElementById('startOverlay');
+      const endOverlay = document.getElementById('endOverlay');
+      const startBtn = document.getElementById('startBtn');
+      const retryBtn = document.getElementById('retryBtn');
+      const finalScoreEl = document.getElementById('finalScore');
+      const finalComboEl = document.getElementById('finalCombo');
+      const finalCatsEl = document.getElementById('finalCats');
+      const rankBadgeEl = document.getElementById('rankBadge');
+
+      let soundOn = true;
+      let audioCtx = null;
+
+      let playing = false;
+      let score = 0;
+      let combo = 0;
+      let maxCombo = 0;
+      let catsHit = 0;
+      let timeLeft = ROUND_SECONDS;
+      let timerInterval = null;
+      let spawnTimeout = null;
+
+      const holes = [];
+
+      function ensureAudio() {
+        if (!soundOn) return null;
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, endFreq, duration, type = 'sine', vol = 0.14) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      function playHitSound(kind) {
+        if (kind === 'bomb') {
+          playTone(180, 55, 0.24, 'sawtooth', 0.18);
+        } else if (kind === 'gold') {
+          playTone(660, 1180, 0.16, 'triangle', 0.16);
+          setTimeout(() => playTone(880, 1320, 0.14, 'sine', 0.12), 70);
+        } else {
+          const base = Math.min(820, 460 + combo * 24);
+          playTone(base, base * 1.45, 0.11, 'sine', 0.14);
+        }
+      }
+
+      function showFloatText(x, y, text, color) {
+        const el = document.createElement('div');
+        el.className = 'float-score';
+        el.textContent = text;
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
+        el.style.color = color;
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 680);
+
+        const ripple = document.createElement('div');
+        ripple.className = 'ripple';
+        ripple.style.left = `${x}px`;
+        ripple.style.top = `${y}px`;
+        ripple.style.borderColor = color;
+        document.body.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 360);
+      }
+
+      function buildBoard() {
+        boardEl.innerHTML = '';
+        holes.length = 0;
+        for (let i = 0; i < HOLE_COUNT; i++) {
+          const holeEl = document.createElement('div');
+          holeEl.className = 'hole';
+          holeEl.innerHTML = `
+            <div class="hole-back"></div>
+            <div class="cat-slot"></div>
+            <div class="hole-front"></div>
+          `;
+          const state = {
+            el: holeEl,
+            slot: holeEl.querySelector('.cat-slot'),
+            active: false,
+            hit: false,
+            type: null,
+            hideTimer: null,
+          };
+          holeEl.addEventListener('pointerdown', (e) => handleWhack(state, e));
+          boardEl.appendChild(holeEl);
+          holes.push(state);
+        }
+      }
+
+      function handleWhack(hole, e) {
+        if (!playing || !hole.active || hole.hit) return;
+        hole.hit = true;
+        clearTimeout(hole.hideTimer);
+        hole.el.classList.add('hit');
+
+        const rect = hole.el.getBoundingClientRect();
+        const x = e.clientX || rect.left + rect.width / 2;
+        const y = e.clientY || rect.top + rect.height / 2;
+        const info = TYPES[hole.type];
+
+        if (hole.type === 'bomb') {
+          score = Math.max(0, score + info.points);
+          combo = 0;
+          boardEl.classList.remove('shake');
+          void boardEl.offsetWidth;
+          boardEl.classList.add('shake');
+          showFloatText(x, y, `${info.points}`, info.color);
+          playHitSound('bomb');
+        } else {
+          combo += 1;
+          catsHit += 1;
+          if (combo > maxCombo) maxCombo = combo;
+          const bonus = combo >= 5 ? 5 : 0;
+          const gained = info.points + bonus;
+          score += gained;
+          const label = bonus ? `+${gained} 连击!` : `+${gained}`;
+          showFloatText(x, y, label, info.color);
+          playHitSound(hole.type);
+        }
+
+        scoreEl.textContent = score;
+        comboEl.textContent = combo;
+
+        setTimeout(() => hideHole(hole), 150);
+      }
+
+      function hideHole(hole) {
+        clearTimeout(hole.hideTimer);
+        hole.active = false;
+        hole.hit = false;
+        hole.type = null;
+        hole.el.classList.remove('active', 'hit');
+      }
+
+      function pickType() {
+        const r = Math.random();
+        if (r < 0.14) return 'bomb';
+        if (r < 0.28) return 'gold';
+        if (r < 0.54) return 'calico';
+        return 'orange';
+      }
+
+      function spawnOne() {
+        if (!playing) return;
+        const free = holes.filter((h) => !h.active);
+        if (free.length === 0) return;
+        const hole = free[Math.floor(Math.random() * free.length)];
+        const type = pickType();
+        hole.type = type;
+        hole.active = true;
+        hole.hit = false;
+        hole.slot.innerHTML = TYPES[type].svg;
+        hole.el.classList.remove('hit');
+        hole.el.classList.add('active');
+
+        const elapsed = ROUND_SECONDS - timeLeft;
+        const speedFactor = Math.max(0.55, 1 - elapsed / 65);
+        const stayMs = (type === 'gold' ? 680 : type === 'bomb' ? 980 : 1050) * speedFactor;
+
+        hole.hideTimer = setTimeout(() => hideHole(hole), stayMs);
+      }
+
+      function scheduleNextSpawn() {
+        if (!playing) return;
+        const elapsed = ROUND_SECONDS - timeLeft;
+        const baseDelay = Math.max(360, 780 - elapsed * 12);
+        spawnOne();
+        if (elapsed > 8 && Math.random() < 0.35) {
+          setTimeout(spawnOne, 140);
+        }
+        spawnTimeout = setTimeout(scheduleNextSpawn, baseDelay + Math.random() * 200);
+      }
+
+      function getRank(s) {
+        if (s >= 500) return '👑 全网猫神';
+        if (s >= 340) return '✨ 猫咖之王';
+        if (s >= 200) return '🐾 撸猫达人';
+        if (s >= 100) return '😺 合格铲屎官';
+        return '🐣 铲屎官实习生';
+      }
+
+      function startGame() {
+        ensureAudio();
+        holes.forEach(hideHole);
+        clearInterval(timerInterval);
+        clearTimeout(spawnTimeout);
+
+        score = 0;
+        combo = 0;
+        maxCombo = 0;
+        catsHit = 0;
+        timeLeft = ROUND_SECONDS;
+        playing = true;
+
+        scoreEl.textContent = '0';
+        comboEl.textContent = '0';
+        timerEl.textContent = String(timeLeft);
+        timerEl.classList.remove('timer-low');
+        startOverlay.classList.add('hidden');
+        endOverlay.classList.add('hidden');
+
+        playTone(523, 784, 0.14, 'triangle', 0.14);
+
+        timerInterval = setInterval(() => {
+          timeLeft -= 1;
+          timerEl.textContent = String(Math.max(0, timeLeft));
+          if (timeLeft <= 5 && timeLeft > 0) {
+            timerEl.classList.add('timer-low');
+            playTone(440, 440, 0.06, 'sine', 0.08);
+          }
+          if (timeLeft <= 0) {
+            endGame();
+          }
+        }, 1000);
+
+        scheduleNextSpawn();
+      }
+
+      function endGame() {
+        playing = false;
+        clearInterval(timerInterval);
+        clearTimeout(spawnTimeout);
+        holes.forEach(hideHole);
+
+        finalScoreEl.textContent = String(score);
+        finalComboEl.textContent = String(maxCombo);
+        finalCatsEl.textContent = String(catsHit);
+        rankBadgeEl.textContent = getRank(score);
+        endOverlay.classList.remove('hidden');
+
+        playTone(523, 1046, 0.25, 'triangle', 0.14);
+      }
+
+      soundBtn.addEventListener('click', () => {
+        soundOn = !soundOn;
+        soundBtn.textContent = soundOn ? '🔊' : '🔇';
+      });
+
+      startBtn.addEventListener('click', startGame);
+      retryBtn.addEventListener('click', startGame);
+
+      buildBoard();
+    </script>
+  </body>
+</html>
